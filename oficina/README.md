@@ -7,7 +7,7 @@ com suporte oficial, pronta para ser publicada como site público no Netlify.
 
 | Camada        | Tecnologia                                   |
 |---------------|-----------------------------------------------|
-| Framework     | Next.js 14 (App Router, Server Actions)       |
+| Framework     | Next.js 16 (App Router, Server Actions)       |
 | Linguagem     | TypeScript                                     |
 | Estilo        | Tailwind CSS                                   |
 | Banco de dados| PostgreSQL via **Neon** (serverless, com pool)|
@@ -23,18 +23,34 @@ com suporte oficial, pronta para ser publicada como site público no Netlify.
 - Painel com indicadores (ordens em aberto, peças com estoque baixo, últimas ordens)
 - Histórico de serviços por veículo (via relação Veículo → Ordens de Serviço)
 
-## 1. Rodando localmente
+## 1. Rodando localmente no Linux
+
+Instale Node.js 20.9 ou superior, npm e Docker com o plugin Docker Compose. O
+PostgreSQL local é iniciado pelo Compose que fica na pasta `api` deste
+repositório. A aplicação Next.js e a API Flask são processos separados; a API
+é opcional para usar a interface web.
+
+Na primeira execução, na raiz do repositório:
 
 ```bash
-npm install
-cp .env.example .env   # preencha DATABASE_URL, DIRECT_URL, AUTH_SECRET, MASTER_EMAIL/PASSWORD
-npm run db:push        # cria as tabelas no banco a partir do prisma/schema.prisma
-npm run db:seed        # cria o usuário master + dados de exemplo
+docker compose -f api/docker-compose.yml up -d db
+
+cd oficina
+cp .env.example .env
+# Edite .env e defina AUTH_SECRET, MASTER_EMAIL e MASTER_PASSWORD.
+npm ci
+npm run db:push
+npm run db:seed
 npm run dev
 ```
 
-Acesse `http://localhost:3000` — você será redirecionado para `/login`.
-Entre com o `MASTER_EMAIL` / `MASTER_PASSWORD` que colocou no `.env`.
+Acesse `http://localhost:3000` — você será redirecionado para `/login`. Entre
+com `MASTER_EMAIL` e `MASTER_PASSWORD` definidos em `oficina/.env`.
+
+O banco local começa vazio; o seed cria um usuário master e dados de exemplo.
+Para continuar usando os dados de um banco Neon já existente, mantenha as URLs
+desse banco em `DATABASE_URL` e `DIRECT_URL` em vez de usar o PostgreSQL local.
+Não compartilhe nem envie o arquivo `.env` ao Git.
 
 ## 2. Login e gestão de usuários
 
