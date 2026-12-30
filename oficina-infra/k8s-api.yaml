@@ -1,0 +1,64 @@
+# Salvar em: oficina-infra/k8s-api.yaml
+# Aplicar uma vez, à mão, ANTES do pipeline passar a atualizar a imagem:
+#   docker build -t oficina-api:inicial ./oficina-api
+#   kind load docker-image oficina-api:inicial --name oficina
+#   kubectl apply -f oficina-infra/k8s-api.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: oficina
+spec:
+  replicas: 1          # dados em memória: com mais de 1 réplica, cada pod teria a sua lista
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+        - name: api
+          image: oficina-api:inicial
+          imagePullPolicy: IfNotPresent   # a imagem vem do "kind load", não de um registry
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DOCS_HABILITADO
+              value: "true"                 # use "false" em produção
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: oficina
+spec:
+  type: NodePort        # abre uma porta fixa no nó do cluster (faixa 30000-32767)
+  selector:
+    app: api
+  ports:
+    - port: 80
+      targetPort: 8000
+      nodePort: 30081   # a 30080 já é usada pelo web
